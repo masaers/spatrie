@@ -45,8 +45,7 @@ build/bin/% : build/obj/%.o $(OBJECTS)
 build/obj/%.o : %.cpp
 	@mkdir -pv ${@D}
 	@mkdir -pv $(dir $(@:build/obj/%.o=build/dep/%.d))
-	$(CXX) $(CXXFLAGS) -MM -MT '$@' $< > $(@:build/obj/%.o=build/dep/%.d)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -MMD -MF $(@:build/obj/%.o=build/dep/%.d) -c $< -o $@
 
 build/include/%.hpp : %.hpp
 	@mkdir -pv ${@D}
