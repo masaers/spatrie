@@ -39,18 +39,7 @@ namespace com::masaers
       std::pair<Node*, std::size_t&> insert(const char* first, const char* last) override;
       Generator<std::pair<std::string, std::size_t> > inorder(const std::string prefix) const override;
       void serialize_to(com::masaers::spatrie::Serializer* state, spatrie::BlobFromVindex) const override;
-      void stats(spatrie::TrieStats& stats) const override
-      {
-	stats.read_count += 1;
-	stats.total_sequence += key_m.size();
-	stats.max_sequence = std::max(stats.max_sequence, key_m.size());
-	if (vindex_m != MISSING_VALUE) {
-	  stats.value_count += 1;
-	}
-	if (next_m) {
-	  next_m->stats(stats);
-	}
-      }
+      void stats(spatrie::TrieStats& stats) const override;
     protected:
       friend class NodeFork;
       std::pair<Node*, std::size_t&> extend(const char* first, const char* last);
@@ -69,21 +58,7 @@ namespace com::masaers
       std::pair<Node*, std::size_t&> insert(const char* first, const char* last) override;
       Generator<std::pair<std::string, std::size_t> > inorder(const std::string prefix) const override;
       void serialize_to(com::masaers::spatrie::Serializer* state, spatrie::BlobFromVindex) const override;
-      void stats(spatrie::TrieStats& data) const override
-      {
-	data.fork_count += 1;
-	data.prong_count += fork_m.size();
-	data.max_prongs = std::max(data.max_prongs, fork_m.size());
-	for (const auto& [ key, value ] : fork_m) {
-	  const auto& [ next, vindex ] = value;
-	  if (vindex != MISSING_VALUE) {
-	    data.value_count += 1;
-	  }
-	  if (next) {
-	    next->stats(data);
-	  }
-	}
-      }
+      void stats(spatrie::TrieStats& data) const override;
     protected:
       friend class NodeRead;
       std::map<char, std::tuple<Node*, std::size_t> > fork_m{};

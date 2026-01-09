@@ -46,6 +46,19 @@ com::masaers::Generator<std::pair<std::string, std::size_t> > com::masaers::trie
   }
 }
 
+void com::masaers::trie::NodeRead::stats(com::masaers::spatrie::TrieStats& stats) const
+{
+  stats.read_count += 1;
+  stats.total_sequence += key_m.size();
+  stats.max_sequence = std::max(stats.max_sequence, key_m.size());
+  if (vindex_m != MISSING_VALUE) {
+    stats.value_count += 1;
+  }
+  if (next_m) {
+    next_m->stats(stats);
+  }
+}
+
 void com::masaers::trie::NodeRead::serialize_to(com::masaers::spatrie::Serializer* state, spatrie::BlobFromVindex blob_from_vindex) const
 {
   state->sequence(key_m);
@@ -118,6 +131,22 @@ com::masaers::Generator<std::pair<std::string, std::size_t> > com::masaers::trie
       for (const auto& result : next->inorder(prefix + key)) {
 	co_yield result;
       }
+    }
+  }
+}
+
+void com::masaers::trie::NodeFork::stats(com::masaers::spatrie::TrieStats& data) const
+{
+  data.fork_count += 1;
+  data.prong_count += fork_m.size();
+  data.max_prongs = std::max(data.max_prongs, fork_m.size());
+  for (const auto& [ key, value ] : fork_m) {
+    const auto& [ next, vindex ] = value;
+    if (vindex != MISSING_VALUE) {
+      data.value_count += 1;
+    }
+    if (next) {
+      next->stats(data);
     }
   }
 }
