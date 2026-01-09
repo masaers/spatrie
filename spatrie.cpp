@@ -40,18 +40,17 @@ std::pair<bool, std::size_t> com::masaers::spatrie::match_v1(const char* data_fi
     switch (instruction(*i++)) {
     case instruction::STOP:
       if (key_first == key_last) {
-	read_pod(i, data_last, result);
+	i = read_pod(i, data_last, result);
 	return { true, result };
       }
-      i += sizeof(result);
       break;
     case instruction::READ:
       i = read_pod(i, data_last, result);
       j = data_first + result;
       std::tie(i, key_mid) = std::mismatch(i, j, key_first, key_last);
-      if (i != j) {
+      if (i != j) [[unlikely]] {
 	// Failed to match the required sequence
-	return { false, std::numeric_limits<std::size_t>::max() };
+	return { false, result };
       }
       key_first = key_mid;
       break;
@@ -62,19 +61,19 @@ std::pair<bool, std::size_t> com::masaers::spatrie::match_v1(const char* data_fi
       while (i != j && *i++ != *key_first) {
 	i += sizeof(result);
       }
-      if (i == j) {
+      if (i == j) [[unlikely]] {
 	// No fork key found
-	return { false, std::numeric_limits<std::size_t>::max() };
+	return { false, result };
       }
       ++key_first;
       read_pod(i, data_last, result);
       i = data_first + result;
       break;
     default:
-      return { false, std::numeric_limits<std::size_t>::max() };
+      return { false, result };
     }
   }
-  return { false, std::numeric_limits<std::size_t>::max() };
+  return { false, result };
 }
 
 
@@ -89,10 +88,9 @@ std::pair<bool, std::size_t> com::masaers::spatrie::match_v2(const char* data_fi
     switch (instruction(*i++)) {
     case instruction::STOP:
       if (key_first == key_last) [[unlikely]] {
-	read_pod(i, data_last, result);
+	i = read_pod(i, data_last, result);
 	return { true, result };
       }
-      i += sizeof(result);
       break;
     case instruction::READ:
       i = read_pod(i, data_last, offset);
@@ -212,19 +210,19 @@ void com::masaers::spatrie::SerializerV2::value(std::size_t vindex, BlobFromVind
 std::size_t com::masaers::spatrie::SerializerV2::reserve_fork_index(std::size_t count, char min, char max)
 {
   std::size_t result = buffer_m.size();
-  std::size_t fork_header = sizeof(Offset);
-  std::size_t fork_size = count * (sizeof(char) + sizeof(Offset));
-  std::size_t table_header = 2 * sizeof(char);
-  std::size_t table_size = (1l + max - min) * sizeof(Offset);
-  if ((fork_header + fork_size) < (table_header + table_size)) {
+  std::size_t sparse_header = sizeof(Offset);
+  std::size_t sparse_size = count * (sizeof(char) + sizeof(Offset));
+  std::size_t dense_header = 2 * sizeof(char);
+  std::size_t dense_size = (1l + max - min) * sizeof(Offset);
+  if ((sparse_header + sparse_size) < (dense_header + dense_size)) {
     write(instruction::SPARSE_FORK);
-    write(Offset(fork_size));
-    write_empty(fork_size);
+    write(Offset(sparse_size));
+    write_empty(sparse_size);
   } else {
     write(instruction::DENSE_FORK);
     write(max);
     write(min);
-    write_empty(table_size);
+    write_empty(dense_size);
   }
   return result;
 }

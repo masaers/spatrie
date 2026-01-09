@@ -92,6 +92,10 @@ namespace com::masaers
       std::vector<std::size_t> value_index_m{};
     }; // Serializer
 
+    /**
+     * The version 1 format uses absolute indexing into the index
+     * buffer. Thoretically this requires larger index values.
+     */
     class SerializerV1 : public Serializer
     {
     public:
@@ -107,6 +111,11 @@ namespace com::masaers
       void write_offset(Offset offset);
     }; // SerializerV1
 
+    /**
+     * The version 2 format uses relative indexing (offsets from
+     * current location) into the index buffer. Theoretically this
+     * allows smaller index values.
+     */
     class SerializerV2 : public Serializer
     {
     public:
